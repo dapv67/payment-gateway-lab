@@ -150,6 +150,9 @@ El comercio consulta un pago por su identificador y ve su estado actual.
   o un dato es inválido: comercio vacío o de más de 64 caracteres; monto que no sea mayor que
   cero, con más de 2 decimales o con más de 13 dígitos enteros; moneda que no sea un código de 3
   letras; tarjeta que no tenga entre 13 y 19 dígitos; llave vacía o de más de 255 caracteres.
+  La moneda se acepta en minúsculas y se convierte a mayúsculas antes de calcular la huella del
+  contenido, así que `brl` y `BRL` son el mismo contenido. Los decimales del monto se cuentan como
+  vienen escritos: `150.500` responde 400, y `150.5` y `150.50` son el mismo contenido.
 - **FR-003**: El sistema MUST guardar el pago como `PENDING`, de forma definitiva, antes de llamar
   al banco.
 - **FR-004**: El sistema MUST hacer como máximo un intento de cobro por pago.

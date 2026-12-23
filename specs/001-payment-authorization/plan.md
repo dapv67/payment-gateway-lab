@@ -100,6 +100,8 @@ mock-core-bank/
     └── test/java/com/example/corebank/
 ```
 
+El árbol es un resumen; la lista completa de clases está en [tasks.md](tasks.md).
+
 **Structure Decision**: un módulo por servicio y paquetes por responsabilidad. `messaging` y
 `observability` se crean en las features que los usan.
 

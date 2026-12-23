@@ -52,7 +52,7 @@ Cada pago termina en un estado guardado y un código HTTP que dice la verdad.
 flowchart TB
   a{"¿Request válido?"} -->|no| e400["400, no se guarda nada"]
   a -->|sí| k{"¿Idempotency-Key nueva?"}
-  k -->|no| rep["Respuesta guardada<br/>409 si sigue en curso<br/>422 si cambió el body"]
+  k -->|no| rep["Mismo código y cuerpo equivalente<br/>409 si sigue en curso<br/>422 si cambió el body"]
   k -->|sí| p["Guardar PENDING y commit"]
   p --> c{"¿Circuito cerrado y hay conexión?"}
   c -->|no| e503["503 FAILED"]

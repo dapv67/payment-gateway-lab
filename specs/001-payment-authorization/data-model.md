@@ -26,8 +26,8 @@ Una sola tabla: el pago y su registro de idempotencia son uno a uno.
 | --- | --- |
 | `Idempotency-Key` | Obligatoria, no vacía, máximo 255 |
 | `merchantId` | No vacío, máximo 64 |
-| `amount` | Mayor que cero, máximo 13 enteros y 2 decimales |
-| `currency` | 3 letras; se guarda en mayúsculas |
+| `amount` | Mayor que cero, máximo 13 enteros y 2 decimales escritos (`150.500` no vale) |
+| `currency` | 3 letras, también minúsculas; se convierte a mayúsculas antes del HMAC |
 | `cardNumber` | De 13 a 19 dígitos; sin dígito de control |
 
 ## Estados
