@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:payments}
+    username: ${POSTGRES_USER:payments}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+core-bank:
+  base-url: ${CORE_BANK_URL:http://localhost:8081}
+  connect-timeout: 1s
+  read-timeout: 2s
+  max-connections: 20
+  connection-request-timeout: 500ms
+
+payments:
+  idempotency-hmac-secret: ${IDEMPOTENCY_HMAC_SECRET}
+
+logging:
+  level:
+    org.apache.hc.client5.http.wire: "OFF"
