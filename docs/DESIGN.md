@@ -63,7 +63,7 @@ flowchart TB
   r -->|sí| ok["201 APPROVED o DECLINED<br/>commit y luego evento"]
 ```
 
-El pago se guarda como `PENDING` antes de llamar al core, en su propia transacción. Repetir la misma llave con el mismo body devuelve el código y el cuerpo guardados, también para 502, 503 y 504. Tras un 502 o 503 no hubo cobro, así que el cliente puede intentarlo otra vez con una llave nueva. Tras un 504 no debe hacerlo mientras el pago siga en `UNKNOWN`, porque podría cobrar dos veces.
+El pago se guarda como `PENDING` antes de llamar al core, en su propia transacción. Repetir la misma llave con el mismo body devuelve el mismo código y un cuerpo equivalente, también para 502, 503 y 504. Tras un 502 o 503 no hubo cobro, así que el cliente puede intentarlo otra vez con una llave nueva. Tras un 504 no debe hacerlo mientras el pago siga en `UNKNOWN`, porque podría cobrar dos veces.
 
 En este laboratorio, un 5xx del core significa que no cobró. Un core real tendría que garantizarlo en su contrato.
 

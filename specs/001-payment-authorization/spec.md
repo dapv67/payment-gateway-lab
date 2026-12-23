@@ -67,14 +67,14 @@ llamadas que recibe el banco.
 **Acceptance Scenarios**:
 
 1. **Given** un pago ya resuelto, **When** se repite la misma llave con el mismo contenido,
-   **Then** recibe el mismo código y el mismo cuerpo, y el banco fue llamado una sola vez.
+   **Then** recibe el mismo código y un cuerpo equivalente, y el banco fue llamado una sola vez.
 2. **Given** una llave nueva, **When** llegan dos solicitudes iguales al mismo tiempo, **Then** se
-   hace un solo cobro; la otra recibe 409 si el pago sigue en curso, o el resultado guardado si ya
-   terminó.
+   hace un solo cobro; la otra recibe 409 si el pago sigue en curso, o el resultado de ese pago
+   si ya terminó.
 3. **Given** una llave ya usada por el comercio, **When** se envía con un contenido distinto,
    **Then** recibe 422 y no se llama al banco.
 4. **Given** un pago que terminó en 502, 503 o 504, **When** se repite la misma llave con el mismo
-   contenido, **Then** recibe el mismo código y cuerpo, sin llamar al banco.
+   contenido, **Then** recibe el mismo código y un cuerpo equivalente, sin llamar al banco.
 
 ---
 
@@ -147,9 +147,9 @@ El comercio consulta un pago por su identificador y ve su estado actual.
 - **FR-001**: El sistema MUST aceptar un pago con identificador de comercio, monto, moneda, número
   de tarjeta y una llave de idempotencia.
 - **FR-002**: El sistema MUST responder 400, sin guardar nada ni llamar al banco, si falta la llave
-  o un dato es inválido: comercio vacío; monto que no sea mayor que cero, con más de 2 decimales o
-  con más de 13 dígitos enteros; moneda que no sea un código de 3 letras; tarjeta que no tenga
-  entre 13 y 19 dígitos; llave vacía o de más de 255 caracteres.
+  o un dato es inválido: comercio vacío o de más de 64 caracteres; monto que no sea mayor que
+  cero, con más de 2 decimales o con más de 13 dígitos enteros; moneda que no sea un código de 3
+  letras; tarjeta que no tenga entre 13 y 19 dígitos; llave vacía o de más de 255 caracteres.
 - **FR-003**: El sistema MUST guardar el pago como `PENDING`, de forma definitiva, antes de llamar
   al banco.
 - **FR-004**: El sistema MUST hacer como máximo un intento de cobro por pago.
@@ -173,8 +173,8 @@ El comercio consulta un pago por su identificador y ve su estado actual.
 - **FR-008**: Cada llave de idempotencia MUST identificar un solo pago por comercio, incluso con
   solicitudes simultáneas. La unicidad de comercio y llave MUST garantizarla la base de datos.
   FR-009 a FR-011 se refieren a llaves del mismo comercio.
-- **FR-009**: Repetir una llave con el mismo contenido MUST devolver el código y el cuerpo
-  guardados, sin llamar al banco.
+- **FR-009**: Repetir una llave con el mismo contenido MUST devolver el mismo código y un cuerpo
+  equivalente (los mismos campos con los mismos valores), sin llamar al banco.
 - **FR-010**: Repetir una llave cuyo pago sigue en curso MUST responder 409.
 - **FR-011**: Usar una llave existente con contenido distinto MUST responder 422.
 
