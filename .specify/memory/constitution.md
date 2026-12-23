@@ -4,9 +4,10 @@
 
 ### I. Idempotencia garantizada por la base de datos (NO NEGOCIABLE)
 
-- La unicidad de `Idempotency-Key` MUST garantizarla un índice `UNIQUE`, no un `if` en Java.
+- La unicidad de `Idempotency-Key` entre los pagos del mismo comercio MUST garantizarla un índice
+  `UNIQUE`, no un `if` en Java.
 - Para detectar un body distinto con la misma llave, se MUST guardar un HMAC-SHA256 del request.
-- Dos requests simultáneos con la misma llave MUST producir un solo cobro.
+- Dos requests simultáneos con la misma llave del mismo comercio MUST producir un solo cobro.
 
 **Por qué:** una comprobación en Java no resiste la concurrencia. Un hash simple de un request con
 tarjeta se puede adivinar por fuerza bruta.
@@ -134,4 +135,4 @@ la pieza a la que se refiere.
 - **Cumplimiento:** cada plan MUST verificar los principios antes de diseñar, y cada revisión de
   código MUST comprobarlos antes de dar una feature por terminada.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.0.1 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
