@@ -63,7 +63,7 @@ flowchart TB
   r -->|sí| ok["201 APPROVED o DECLINED<br/>commit y luego evento"]
 ```
 
-El pago se guarda como `PENDING` antes de llamar al core, en su propia transacción. Repetir la misma llave con el mismo body devuelve el código y el cuerpo guardados, también para 502, 503 y 504. Para intentar otro cobro, el cliente usa una llave nueva.
+El pago se guarda como `PENDING` antes de llamar al core, en su propia transacción. Repetir la misma llave con el mismo body devuelve el código y el cuerpo guardados, también para 502, 503 y 504. Tras un 502 o 503 no hubo cobro, así que el cliente puede intentarlo otra vez con una llave nueva. Tras un 504 no debe hacerlo mientras el pago siga en `UNKNOWN`, porque podría cobrar dos veces.
 
 En este laboratorio, un 5xx del core significa que no cobró. Un core real tendría que garantizarlo en su contrato.
 
@@ -120,6 +120,8 @@ Resilience4j se aplica en las dos llamadas al core, con una regla distinta para 
 
 Así se resuelve un pago `UNKNOWN`: `reconcile` consulta al core y guarda `APPROVED`, `DECLINED` o, si el core responde 404, `FAILED`. Si resulta aprobado o rechazado, publica el evento. Repetir la llave original devuelve desde entonces el resultado actualizado. Si se agotan los intentos, el pago sigue en `UNKNOWN` y `reconcile` responde 503.
 
+En la feature 002, `reconcile` también acepta un pago en `PENDING` con más de 60 segundos, que es lo que queda si el sistema cae a mitad del cobro. Uno más reciente responde 409, porque el cobro puede seguir en curso.
+
 Detalles de la configuración:
 
 - Retry [envuelve a Circuit Breaker por defecto](https://resilience4j.readme.io/docs/getting-started-3), así que cada intento cuenta en la ventana del circuito.
@@ -145,7 +147,7 @@ Estas reglas valen para todo el código del repo. Si una regla estorba, se cambi
 
 1. Toda llamada al core tiene connect timeout de 1 s y read timeout de 2 s.
 2. Nunca mantengas una transacción de base de datos abierta mientras esperas al core. Usa `spring.jpa.open-in-view=false`.
-3. La unicidad de `Idempotency-Key` la garantiza un índice `UNIQUE`, no un `if` en Java.
+3. La unicidad de `Idempotency-Key` es por comercio y la garantiza un índice `UNIQUE` sobre `merchantId` y la llave, no un `if` en Java.
 4. Un timeout deja el pago en `UNKNOWN` y no se vuelve a cobrar, porque el core pudo haber cobrado. Se resuelve consultando al core, y solo esa consulta usa Retry.
 5. El evento se publica después del commit. El consumidor tolera mensajes repetidos.
 6. El circuit breaker cuenta timeouts, fallos de conexión y 5xx. No cuenta errores 4xx.
