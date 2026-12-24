@@ -97,16 +97,16 @@ antes que la implementación.
 
 ### Tests (primero)
 
-- [ ] T025 [P] [US2] Ampliar `PAYT/domain/PaymentServiceTest.java`: ante la violación de `uq_payments_merchant_key` no se llama al core; HMAC distinto lanza `IdempotencyKeyReusedException`, también si el pago sigue en curso; sin `responseStatus` lanza `PaymentInProgressException`; si no, devuelve el pago guardado (`returnsStoredPaymentWhenKeyIsRepeated`); otra violación de integridad se propaga
-- [ ] T026 [P] [US2] Crear `PAYT/api/PaymentIdempotencyWebTest.java` con `@WebMvcTest`: 409 y 422 como `ProblemDetail`, sin nombres internos ni `paymentId`
-- [ ] T027 [P] [US2] Crear `PAYT/IdempotencyIT.java`: caso 2 (mismo código, cuerpo equivalente comparado como JSON, una llamada al core, también con `150.5` y `150.50`); caso 3 (dos hilos liberados con `CountDownLatch` y core con demora de 500 ms: una llamada, una fila, la otra recibe 409 o 201); concurrentes con distinto cuerpo (una 422); caso 4 (422 sin llamar al core); dos comercios con la misma llave crean dos pagos; un 400 no consume la llave; una fila `PENDING` sin respuesta da 409
-- [ ] T028 [US2] Crear las firmas vacías, ejecutar `./mvnw verify -Dmaven.test.failure.ignore=true` y comprobar en los reportes que los tests nuevos de T025 a T027 fallan
+- [X] T025 [P] [US2] Ampliar `PAYT/domain/PaymentServiceTest.java`: ante la violación de `uq_payments_merchant_key` no se llama al core; HMAC distinto lanza `IdempotencyKeyReusedException`, también si el pago sigue en curso; sin `responseStatus` lanza `PaymentInProgressException`; si no, devuelve el pago guardado (`returnsStoredPaymentWhenKeyIsRepeated`); otra violación de integridad se propaga
+- [X] T026 [P] [US2] Crear `PAYT/api/PaymentIdempotencyWebTest.java` con `@WebMvcTest`: 409 y 422 como `ProblemDetail`, sin nombres internos ni `paymentId`
+- [X] T027 [P] [US2] Crear `PAYT/IdempotencyIT.java`: caso 2 (mismo código, cuerpo equivalente comparado como JSON, una llamada al core, también con `150.5` y `150.50`); caso 3 (dos hilos liberados con `CountDownLatch` y core con demora de 500 ms: una llamada, una fila, la otra recibe 409 o 201); concurrentes con distinto cuerpo (una 422); caso 4 (422 sin llamar al core); dos comercios con la misma llave crean dos pagos; un 400 no consume la llave; una fila `PENDING` sin respuesta da 409
+- [X] T028 [US2] Crear las firmas vacías, ejecutar `./mvnw verify -Dmaven.test.failure.ignore=true` y comprobar en los reportes que los tests nuevos de T025 a T027 fallan
 
 ### Implementación
 
-- [ ] T029 [US2] En `PAY/domain/PaymentService.java`, capturar `DataIntegrityViolationException` solo si la restricción es `uq_payments_merchant_key`, leer la fila y decidir en este orden: HMAC distinto, en curso, repetir; crear `PAY/domain/IdempotencyKeyReusedException.java` y `PAY/domain/PaymentInProgressException.java`
-- [ ] T030 [US2] En `PAY/api/ApiExceptionHandler.java`, traducir esas excepciones a 422 y 409
-- [ ] T031 [US2] Ejecutar `./mvnw verify` y mostrar la salida en verde
+- [X] T029 [US2] En `PAY/domain/PaymentService.java`, capturar `DataIntegrityViolationException` solo si la restricción es `uq_payments_merchant_key`, leer la fila y decidir en este orden: HMAC distinto, en curso, repetir; crear `PAY/domain/IdempotencyKeyReusedException.java` y `PAY/domain/PaymentInProgressException.java`
+- [X] T030 [US2] En `PAY/api/ApiExceptionHandler.java`, traducir esas excepciones a 422 y 409
+- [X] T031 [US2] Ejecutar `./mvnw verify` y mostrar la salida en verde
 
 **Checkpoint**: SC-001 se cumple.
 
