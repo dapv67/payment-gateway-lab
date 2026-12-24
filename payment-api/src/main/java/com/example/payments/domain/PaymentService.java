@@ -82,7 +82,7 @@ public class PaymentService {
         if (stored.getResponseStatus() == null) {
             throw new PaymentInProgressException();
         }
-        throw violation;
+        return stored;
     }
 
     private static boolean isDuplicateKey(DataIntegrityViolationException violation) {

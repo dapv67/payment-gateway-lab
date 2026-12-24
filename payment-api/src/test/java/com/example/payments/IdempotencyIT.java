@@ -7,6 +7,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.payments.domain.RequestFingerprint;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -34,9 +35,43 @@ class IdempotencyIT extends AbstractIT {
     @Autowired
     RequestFingerprint fingerprint;
 
+    @Autowired
+    ObjectMapper json;
+
     @BeforeEach
     void coreBankApproves() {
         coreBankApprovesAfter(0);
+    }
+
+    @Test
+    void returnsTheSamePaymentAndChargesOnceWhenKeyIsRepeated() throws Exception {
+        ResponseEntity<String> first = pay("key-1", "150.5");
+
+        ResponseEntity<String> repeated = pay("key-1", "150.50");
+
+        assertThat(repeated.getStatusCode()).isEqualTo(first.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(repeated.getHeaders().getLocation()).isEqualTo(first.getHeaders().getLocation());
+        assertThat(json.readTree(repeated.getBody())).isEqualTo(json.readTree(first.getBody()));
+        assertCharges(1);
+        assertPayments(1);
+    }
+
+    @Test
+    void chargesOnceWhenTwoEqualRequestsArriveAtTheSameTime() throws Exception {
+        coreBankApprovesAfter(500);
+
+        List<ResponseEntity<String>> responses = payAtTheSameTime("150.75", "150.75");
+
+        // The loser gets 409 while the charge is in flight, or the same payment if it already finished.
+        assertThat(responses).extracting(response -> response.getStatusCode().value())
+                .contains(201)
+                .allMatch(status -> status == 201 || status == 409);
+        assertThat(responses.stream()
+                .filter(response -> response.getStatusCode() == HttpStatus.CREATED)
+                .map(response -> response.getHeaders().getLocation())
+                .distinct()).hasSize(1);
+        assertCharges(1);
+        assertPayments(1);
     }
 
     @Test

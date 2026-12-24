@@ -144,6 +144,16 @@ class PaymentServiceTest {
     }
 
     @Test
+    void returnsStoredPaymentWhenKeyIsRepeated() {
+        Payment stored = storedPayment("150.75", true);
+        keyAlreadyUsedBy(stored);
+
+        assertThat(service.authorize(command("150.75", "BRL"))).isSameAs(stored);
+
+        verifyNoInteractions(coreBank);
+    }
+
+    @Test
     void propagatesOtherIntegrityViolations() {
         DataIntegrityViolationException violation = violationOf("payments_amount_check");
         doThrow(violation).when(repository).saveAndFlush(any(Payment.class));
