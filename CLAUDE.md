@@ -18,6 +18,7 @@ Principios del proyecto: @.specify/memory/constitution.md
 
 - Tests unitarios: `./mvnw test`
 - Todos los tests (requiere Docker): `./mvnw verify`
+- Verificación final (requiere Docker): `./mvnw clean verify`
 - Un solo test unitario: `./mvnw -pl payment-api test -Dtest=PaymentServiceTest`
 - Un solo test de integración: `./mvnw -pl payment-api verify -Dit.test=PaymentIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`
 - Levantar el entorno: `docker compose up --build`
@@ -25,7 +26,9 @@ Principios del proyecto: @.specify/memory/constitution.md
 ## Forma de trabajar
 
 - Implementa solo la feature y las tareas pedidas. No agregues librerías que el plan no incluya.
-- Una parte termina cuando `./mvnw verify` pasa. Muestra la salida.
+- Una parte termina cuando `./mvnw clean verify` pasa. Muestra la salida.
+- La verificación final siempre lleva `clean`: sin él, una corrida leyó un resumen viejo de los
+  tests de integración.
 - No borres, desactives ni debilites un test para que pase el build.
 - No hagas commit, push ni pull request hasta que se te pida.
 
