@@ -79,6 +79,9 @@ public class PaymentService {
         if (!stored.getRequestHmac().equals(hmac)) {
             throw new IdempotencyKeyReusedException();
         }
+        if (stored.getResponseStatus() == null) {
+            throw new PaymentInProgressException();
+        }
         throw violation;
     }
 

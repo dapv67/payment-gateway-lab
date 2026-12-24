@@ -6,6 +6,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.payments.domain.RequestFingerprint;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -28,6 +30,9 @@ class IdempotencyIT extends AbstractIT {
 
     @Autowired
     TestRestTemplate rest;
+
+    @Autowired
+    RequestFingerprint fingerprint;
 
     @BeforeEach
     void coreBankApproves() {
@@ -74,6 +79,22 @@ class IdempotencyIT extends AbstractIT {
 
         assertThat(pay("key-1", "150.75").getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertCharges(1);
+    }
+
+    @Test
+    void answersConflictWithoutChargingWhenTheStoredPaymentHasNoResponse() {
+        // What a crash between the insert and the core bank answer would leave behind.
+        jdbc.update("""
+                INSERT INTO payments (id, merchant_id, idempotency_key, request_hmac, amount, currency,
+                    card_last4, status, created_at, updated_at)
+                VALUES (gen_random_uuid(), 'store-001', 'key-1', ?, 150.75, 'BRL', '1111', 'PENDING', now(), now())
+                """, fingerprint.of("store-001", new BigDecimal("150.75"), "BRL", CARD));
+
+        ResponseEntity<String> response = pay("key-1", "150.75");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertCharges(0);
+        assertPayments(1);
     }
 
     private void coreBankApprovesAfter(int delayMillis) {

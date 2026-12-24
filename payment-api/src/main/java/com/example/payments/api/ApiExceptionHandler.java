@@ -1,6 +1,7 @@
 package com.example.payments.api;
 
 import com.example.payments.domain.IdempotencyKeyReusedException;
+import com.example.payments.domain.PaymentInProgressException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleKeyReused() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
                 "This Idempotency-Key was already used with a different request.");
+    }
+
+    @ExceptionHandler(PaymentInProgressException.class)
+    ProblemDetail handlePaymentInProgress() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "A payment with this Idempotency-Key is still in progress.");
     }
 
     @ExceptionHandler(Exception.class)

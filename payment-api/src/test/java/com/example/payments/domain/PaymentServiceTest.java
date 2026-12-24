@@ -134,6 +134,16 @@ class PaymentServiceTest {
     }
 
     @Test
+    void reportsPaymentInProgressWhenTheRepeatedPaymentHasNoResponseYet() {
+        keyAlreadyUsedBy(storedPayment("150.75", false));
+
+        assertThatThrownBy(() -> service.authorize(command("150.75", "BRL")))
+                .isInstanceOf(PaymentInProgressException.class);
+
+        verifyNoInteractions(coreBank);
+    }
+
+    @Test
     void propagatesOtherIntegrityViolations() {
         DataIntegrityViolationException violation = violationOf("payments_amount_check");
         doThrow(violation).when(repository).saveAndFlush(any(Payment.class));

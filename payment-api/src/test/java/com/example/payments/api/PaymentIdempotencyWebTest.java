@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.payments.domain.IdempotencyKeyReusedException;
+import com.example.payments.domain.PaymentInProgressException;
 import com.example.payments.domain.PaymentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,13 @@ class PaymentIdempotencyWebTest {
         when(service.authorize(any())).thenThrow(new IdempotencyKeyReusedException());
 
         assertProblem(send().andExpect(status().isUnprocessableEntity()), 422);
+    }
+
+    @Test
+    void answersConflictWhenThePaymentIsStillInProgress() throws Exception {
+        when(service.authorize(any())).thenThrow(new PaymentInProgressException());
+
+        assertProblem(send().andExpect(status().isConflict()), 409);
     }
 
     private void assertProblem(ResultActions result, int expectedStatus) throws Exception {
