@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class PaymentService {
+
+    private static final String UNIQUE_KEY_CONSTRAINT = "uq_payments_merchant_key";
 
     private final PaymentRepository repository;
     private final CoreBankClient coreBank;
@@ -35,14 +39,22 @@ public class PaymentService {
         String currency = command.currency().toUpperCase(Locale.ROOT);
         String cardNumber = command.cardNumber();
 
-        Payment payment = repository.saveAndFlush(new Payment(
-                command.merchantId(),
-                command.idempotencyKey(),
-                fingerprint.of(command.merchantId(), amount, currency, cardNumber),
-                amount,
-                currency,
-                cardNumber.substring(cardNumber.length() - 4),
-                now()));
+        String hmac = fingerprint.of(command.merchantId(), amount, currency, cardNumber);
+
+        Payment payment;
+        try {
+            // Insert first: only the unique index can settle two requests arriving at once.
+            payment = repository.saveAndFlush(new Payment(
+                    command.merchantId(),
+                    command.idempotencyKey(),
+                    hmac,
+                    amount,
+                    currency,
+                    cardNumber.substring(cardNumber.length() - 4),
+                    now()));
+        } catch (DataIntegrityViolationException violation) {
+            return existingPayment(command, hmac, violation);
+        }
 
         CoreResult result = coreBank.authorize(new CoreAuthorizationRequest(
                 payment.getId(), command.merchantId(), amount, currency, cardNumber));
@@ -54,6 +66,25 @@ public class PaymentService {
         };
         payment.complete(status, HttpStatus.CREATED.value(), now());
         return repository.save(payment);
+    }
+
+    /** Answers a request whose key already belongs to a payment. The core bank is never called here. */
+    private Payment existingPayment(PaymentCommand command, String hmac, DataIntegrityViolationException violation) {
+        if (!isDuplicateKey(violation)) {
+            throw violation;
+        }
+        Payment stored = repository
+                .findByMerchantIdAndIdempotencyKey(command.merchantId(), command.idempotencyKey())
+                .orElseThrow(() -> violation);
+        if (!stored.getRequestHmac().equals(hmac)) {
+            throw new IdempotencyKeyReusedException();
+        }
+        throw violation;
+    }
+
+    private static boolean isDuplicateKey(DataIntegrityViolationException violation) {
+        return violation.getCause() instanceof ConstraintViolationException cause
+                && UNIQUE_KEY_CONSTRAINT.equalsIgnoreCase(cause.getConstraintName());
     }
 
     private static Instant now() {
